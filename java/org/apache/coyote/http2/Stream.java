@@ -332,17 +332,22 @@ public class Stream extends AbstractStream implements HeaderEmitter {
         }
         case ":authority": {
             if (coyoteRequest.serverName().isNull()) {
-                int i = value.lastIndexOf(':');
-                if (i > -1) {
-                    coyoteRequest.serverName().setString(value.substring(0, i));
-                    coyoteRequest.setServerPort(Integer.parseInt(value.substring(i + 1)));
-                } else {
-                    coyoteRequest.serverName().setString(value);
-                }
+                parseAuthority(value);
             } else {
                 throw new HpackException(sm.getString("stream.header.duplicate",
                         getConnectionId(), getIdentifier(), ":authority" ));
             }
+            break;
+        }
+        case "host": {
+            if (headerState == HEADER_STATE_TRAILER && !handler.isTrailerHeaderAllowed(name)) {
+                break;
+            }
+            // Use the host header if :authority is not present
+            if (coyoteRequest.serverName().isNull()) {
+                parseAuthority(value);
+            }
+            coyoteRequest.getMimeHeaders().addValue(name).setString(value);
             break;
         }
         case "cookie": {
@@ -382,6 +387,22 @@ public class Stream extends AbstractStream implements HeaderEmitter {
 
         throw new StreamException(headerStateErrorMsg, Http2Error.PROTOCOL_ERROR,
                 getIdentifier().intValue());
+    }
+
+
+    private void parseAuthority(String value) throws HpackException {
+        int i = value.lastIndexOf(':');
+        if (i > -1 && value.lastIndexOf(']') < i) {
+            coyoteRequest.serverName().setString(value.substring(0, i));
+            coyoteRequest.setServerPort(Integer.parseInt(value.substring(i + 1)));
+        } else {
+            coyoteRequest.serverName().setString(value);
+        }
+        // Match host name with SNI if required
+        if (!handler.checkSni(coyoteRequest.serverName().getString())) {
+            throw new HpackException(sm.getString("stream.host.sni", getConnectionId(), getIdentifier(), value,
+                    handler.getSniHostName()));
+        }
     }
 
 
