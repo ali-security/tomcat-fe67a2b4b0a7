@@ -491,7 +491,7 @@ public class Stream extends AbstractStream implements HeaderEmitter {
 
     final boolean receivedEndOfHeaders() throws ConnectionException {
         if (coyoteRequest.method().isNull() || coyoteRequest.scheme().isNull() ||
-                coyoteRequest.requestURI().isNull()) {
+                coyoteRequest.requestURI().isNull() || coyoteRequest.serverName().isNull()) {
             throw new ConnectionException(sm.getString("stream.header.required",
                     getConnectionId(), getIdentifier()), Http2Error.PROTOCOL_ERROR);
         }

@@ -186,6 +186,22 @@ public class TestStreamSni {
     }
 
 
+    /**
+     * Without :authority or host the host name can't be checked so the request
+     * has to be rejected.
+     */
+    @Test
+    public void testMissingAuthorityAndHostIsRejected() throws Exception {
+        Stream stream = startRequest(createHandler(null, true, true));
+        try {
+            stream.receivedEndOfHeaders();
+            Assert.fail("A request without :authority and host must not be accepted");
+        } catch (ConnectionException expected) {
+            // Expected
+        }
+    }
+
+
     @Test
     public void testHostDoesNotMatchSniIsRejected() throws Exception {
         Stream stream = startRequest(createHandler("localhost", true, true));
