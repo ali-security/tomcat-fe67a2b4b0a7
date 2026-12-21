@@ -199,6 +199,21 @@ public class TestRequestGetContextPath {
     }
 
 
+    /*
+     * A long run of '/' before the segments that return to the context path must not make the derivation of the
+     * context path quadratic (or worse) in the length of the URI.
+     */
+    @Test(timeout = 10000)
+    public void testGetContextPathEncodedManySlashes() {
+        StringBuilder sb = new StringBuilder("/x");
+        for (int i = 0; i < 100000; i++) {
+            sb.append('/');
+        }
+        sb.append("../test");
+        String contextPath = sb.toString();
+        doTestGetContextPathEncoded("/test", contextPath + "/foo", contextPath);
+    }
+
     private static void doTestGetContextPathEncoded(String canonicalContextPath, final String requestUri,
             String expected) {
         final ServletContext servletContext = EasyMock.createMock(ServletContext.class);
